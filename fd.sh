@@ -306,7 +306,18 @@ function untracked {
 # pull, and then switched back.  Repositories with uncommitted changes are
 # skipped, and listed at the end.  Repositories with no remote are noted, and
 # also listed at the end.
+#
+# Usage: pull-all [--restore] [filter]
+#
+# Projects emptied by rm-working-copy are silently skipped, unless --restore is
+# given, in which case they are restored with restore-working-copy (and not
+# pulled, as the restore leaves them up to date).
 function pull-all {
+  local restore=0
+  if [ "$1" = "--restore" ]; then
+    restore=1
+    shift
+  fi
   local filter="$1"
   local skipped=()
   local repo dir name current default
@@ -319,6 +330,17 @@ function pull-all {
     if [ -z "$(git -C "$dir" remote)" ]; then
       echo "$name: has no remote" >&2
       skipped+=("$name")
+      continue
+    fi
+    # A working copy removed by rm-working-copy has no commits checked out, no
+    # local branches, and no tracked or untracked files.
+    if ! git -C "$dir" rev-parse -q --verify HEAD >/dev/null \
+      && [ -z "$(git -C "$dir" for-each-ref refs/heads)" ] \
+      && [ -z "$(git -C "$dir" status --porcelain)" ]; then
+      if [ "$restore" = 1 ]; then
+        echo "$(tput bold)=== $name (restoring) ===$(tput sgr0)"
+        (cd "$dir" && restore-working-copy) || skipped+=("$name")
+      fi
       continue
     fi
     current="$(git -C "$dir" symbolic-ref --short -q HEAD)"
