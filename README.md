@@ -54,10 +54,6 @@ Outputs a script that clones all repositories that currently have local working 
 - `bd`
 Change current working directory to a named parent directory.
 
-## Standalone Scripts
-
-These scripts act on the single git repository in the current directory.
-
 - `rm-working-copy [--gc]`
 Removes all files, branches, tags and stashes from the working copy, keeping `.git` and its remotes. Fails without changing anything if there are uncommitted changes, untracked files that are not ignored, linked worktrees, or commits that do not exist on any remote. Ignored files are deleted. Git objects are kept so that restoring is a quick fetch; with `--gc` they are pruned as well.
 

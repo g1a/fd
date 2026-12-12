@@ -382,8 +382,6 @@ function reclone-script {
       baseloc=$(basename "$loc")
       baseurl=$(basename "$remote_url" .git)
       if [ -n "$baseurl" ]; then
-        echo
-        echo "# $baseurl"
         echo "clone-project $baseloc $(dirname "$loc") $remote_url"
       fi
     )
