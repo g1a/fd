@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+#
+# Usage: restore-working-copy [branch]
+#
+# Restore a working copy that was emptied by rm-working-copy: fetch from the
+# remote, then check out the given branch (default: the remote's default
+# branch).
+
+set -euo pipefail
+
+die() {
+  echo "restore-working-copy: $*" >&2
+  exit 1
+}
+
+[ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || die "not in a git working tree"
+[ -z "$(git rev-parse --show-cdup)" ] || die "must be run from the top of the working tree"
+
+# Make sure this really is a removed working copy: no commits checked out, no
+# local branches, no tracked or untracked files.
+if git rev-parse -q --verify HEAD >/dev/null \
+  || [ -n "$(git for-each-ref refs/heads)" ] \
+  || [ -n "$(git status --porcelain)" ]; then
+  die "this is not a removed working copy"
+fi
+
+if git remote | grep -qx origin; then
+  remote=origin
+elif [ "$(git remote | wc -l)" -eq 1 ]; then
+  remote=$(git remote)
+else
+  die "cannot tell which remote to use; need 'origin' or exactly one remote"
+fi
+
+git fetch "$remote"
+
+branch="${1:-}"
+if [ -z "$branch" ]; then
+  git remote set-head "$remote" --auto >/dev/null
+  branch=$(git symbolic-ref --short "refs/remotes/$remote/HEAD")
+  branch="${branch#"$remote"/}"
+fi
+
+git checkout --track -b "$branch" "$remote/$branch"
