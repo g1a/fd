@@ -363,6 +363,15 @@ function pull-all {
 # New simplified show-local-working-copies using fd-all
 function reclone-script {
   local filter="$1"
+  echo '# clone-project <name> <parent-dir> <url>'
+  echo '# Clones <url> to <parent-dir>/<name>, unless <name> is already found by pfd or exists there.'
+  echo 'clone-project() {'
+  echo '  local name="$1" parent="$2" url="$3"'
+  echo '  if pfd "$name" >/dev/null 2>&1 || [ -d "$parent/$name" ]; then'
+  echo '    return 0'
+  echo '  fi'
+  echo '  mkdir -p "$parent" && git clone "$url" "$parent/$name"'
+  echo '}'
   fd-all | while IFS= read -r loc; do
     repo="${loc/#\~/$HOME}"
     if [ -n "$filter" ] && [[ "$repo" != *"/$filter/"* ]]; then
@@ -372,15 +381,10 @@ function reclone-script {
       remote_url=$(git -C "$repo" config --get remote.origin.url)
       baseloc=$(basename "$loc")
       baseurl=$(basename "$remote_url" .git)
-      cloneloc="$baseloc"
-      if [ "$baseloc" = "$baseurl" ]; then
-        cloneloc=""
-      fi
       if [ -n "$baseurl" ]; then
         echo
         echo "# $baseurl"
-        echo "mkdir -p $(dirname "$loc")"
-        echo "cd $(dirname "$loc") && [ -d $baseloc ] || git clone $remote_url $cloneloc"
+        echo "clone-project $baseloc $(dirname "$loc") $remote_url"
       fi
     )
   done
