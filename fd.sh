@@ -433,8 +433,20 @@ function rm-all {
   fi
 }
 
-# New simplified show-local-working-copies using fd-all
+# Output a script that clones every project in the fd path.
+#
+# Usage: reclone-script [--private | --not-sensitive] [filter]
+#
+# By default, projects marked private by fd-sensitivity are left out. With
+# --private they are included, and with --not-sensitive both private and
+# sensitive projects are left out. A project emptied by rm-working-copy has no
+# readable mark, and so is always included.
 function reclone-script {
+  local include=sensitive
+  case "$1" in
+    --private) include=private; shift ;;
+    --not-sensitive) include=none; shift ;;
+  esac
   local filter="$1"
   echo '# clone-project <name> <parent-dir> <url>'
   echo '# Clones <url> to <parent-dir>/<name>, unless <name> is already found by pfd or exists there.'
@@ -448,6 +460,13 @@ function reclone-script {
   fd-all | while IFS= read -r loc; do
     repo="${loc/#\~/$HOME}"
     if [ -n "$filter" ] && [[ "$repo" != *"/$filter/"* ]]; then
+      continue
+    fi
+    mark="$(_fd_sensitivity "$repo")"
+    if [ "$include" != private ] && [ "$mark" = private ]; then
+      continue
+    fi
+    if [ "$include" = none ] && [ -n "$mark" ]; then
       continue
     fi
     (
