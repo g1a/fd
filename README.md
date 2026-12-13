@@ -60,6 +60,12 @@ Removes all files, branches, tags and stashes from the working copy, keeping `.g
 - `restore-working-copy [branch]`
 Restores a working copy emptied by `rm-working-copy`, by fetching from the remote and checking out `branch` (default: the remote's default branch). Refuses to run unless the working copy has really been removed.
 
+- `fd-sensitivity [off|sensitive|private]`
+Marks the project in the current directory with a sensitivity level (default: `sensitive`); `off` removes the mark. The mark is the `fd-sensitivity` git attribute, set in `.gitattributes`, so it travels with the repository on push and pull. Commits the change to the default branch, but does not push it. Fails if the working tree is dirty or the default branch is not checked out.
+
+- `rm-all [private|sensitive]`
+Runs `rm-working-copy` on every project in the `$FDPATH` marked with `fd-sensitivity` at the given level (default: `private`). With `sensitive`, projects marked `private` are removed too. Projects with other marks, or none, are ignored. Matching projects that have uncommitted changes, or that `rm-working-copy` refuses to remove, are listed at the end. The mark is read from the checked-out working tree.
+
 ## Passive Behavior
 
 When `fd.sh` is sourced during shell startup, it will change the current working directory back to the location it was previously at the last time the window was open (as identified by the tty). This is useful in conjunction with the [history-recall](https://github.com/g1a/history-recall) project, especially after a system restart on MacOS, when multiple terminal windows are restored.

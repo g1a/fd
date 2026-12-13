@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+#
+# Usage: fd-sensitivity [off|sensitive|private]
+#
+# Mark the project in the current directory with a sensitivity level, which
+# rm-all uses to decide what to remove. The default level is 'sensitive'.
+# 'off' removes the mark.
+#
+# The mark is the 'fd-sensitivity' git attribute, set on .gitattributes in the
+# root of the project:
+#
+#     .gitattributes fd-sensitivity=sensitive
+#
+# so it travels with the repository on push and pull. This command commits the
+# change to the default branch, but does not push it.
+#
+# Fails without changing anything if the working tree is dirty, or if the
+# default branch is not checked out.
+
+set -euo pipefail
+
+die() {
+  echo "fd-sensitivity: $*" >&2
+  exit 1
+}
+
+level="${1:-sensitive}"
+case "$level" in
+  off|sensitive|private) ;;
+  *) die "usage: fd-sensitivity [off|sensitive|private]" ;;
+esac
+[ $# -le 1 ] || die "usage: fd-sensitivity [off|sensitive|private]"
+
+[ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || die "not in a git working tree"
+[ -z "$(git rev-parse --show-cdup)" ] || die "must be run from the top of the working tree"
+
+if [ -n "$(git status --porcelain)" ]; then
+  git status --short >&2
+  die "uncommitted or untracked files present"
+fi
+
+# Find the default branch: origin/HEAD if set, otherwise main or master
+default="$(git symbolic-ref --short -q refs/remotes/origin/HEAD 2>/dev/null || true)"
+default="${default#origin/}"
+if [ -z "$default" ]; then
+  for default in main master; do
+    git show-ref --verify --quiet "refs/heads/$default" && break
+    default=""
+  done
+fi
+[ -n "$default" ] || die "could not determine the default branch"
+
+current="$(git symbolic-ref --short -q HEAD || true)"
+[ "$current" = "$default" ] || die "must be on the default branch ($default); currently on ${current:-a detached HEAD}"
+
+# Drop any existing mark, then add the new one.
+content=""
+if [ -f .gitattributes ]; then
+  content="$(grep -Ev '^\.gitattributes[[:space:]]+fd-sensitivity([=[:space:]]|$)' .gitattributes || true)"
+fi
+if [ "$level" != off ]; then
+  content="${content:+$content$'\n'}.gitattributes fd-sensitivity=$level"
+fi
+
+if [ -n "$content" ]; then
+  printf '%s\n' "$content" > .gitattributes
+  git add .gitattributes
+elif [ -f .gitattributes ]; then
+  # Nothing else was in the file, so remove it entirely.
+  git rm -q -f .gitattributes
+fi
+
+if git diff --cached --quiet; then
+  echo "Sensitivity is already $level; nothing to do."
+  exit 0
+fi
+
+if [ "$level" = off ]; then
+  git commit -q -m "Remove fd-sensitivity mark"
+else
+  git commit -q -m "Mark project as $level (fd-sensitivity)"
+fi
+echo "Sensitivity set to $level on $default. Push to share the mark."

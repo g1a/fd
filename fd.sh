@@ -382,6 +382,57 @@ function pull-all {
   fi
 }
 
+# Print the sensitivity mark (sensitive or private) on the project in the
+# directory $1, as set by fd-sensitivity. Prints nothing if there is no mark.
+function _fd_sensitivity {
+  local value
+  value="$(git -C "$1" check-attr fd-sensitivity -- .gitattributes 2>/dev/null)" || return 0
+  value="${value##*: }"
+  case "$value" in
+    sensitive|private) echo "$value" ;;
+  esac
+}
+
+# Run rm-working-copy on every project in the fd path that is marked with
+# fd-sensitivity at the given level (default: private). With 'sensitive',
+# projects marked private are removed as well. Projects at other levels are
+# ignored. Projects that match but have uncommitted changes, or that
+# rm-working-copy declines to remove, are listed at the end.
+#
+# Usage: rm-all [private|sensitive]
+function rm-all {
+  local level="${1:-private}"
+  case "$level" in
+    private|sensitive) ;;
+    *)
+      echo "Usage: rm-all [private|sensitive]" >&2
+      return 1
+      ;;
+  esac
+  local skipped=()
+  local repo dir name mark
+  while IFS= read -r repo; do
+    dir="${repo/#\~/$HOME}"
+    name="$(basename "$dir")"
+    mark="$(_fd_sensitivity "$dir")"
+    if [ -z "$mark" ] || { [ "$level" = private ] && [ "$mark" != private ]; }; then
+      continue
+    fi
+    if [ -n "$(git -C "$dir" status --porcelain)" ]; then
+      skipped+=("$name")
+      continue
+    fi
+    echo "$(tput bold)=== $name ($mark) ===$(tput sgr0)"
+    (cd "$dir" && rm-working-copy) || skipped+=("$name")
+  done < <(fd-all)
+
+  if [ ${#skipped[@]} -gt 0 ]; then
+    echo
+    echo "$(tput bold)$(tput setaf 1)The following projects could not be removed:$(tput sgr0)"
+    printf '  %s\n' "${skipped[@]}"
+  fi
+}
+
 # New simplified show-local-working-copies using fd-all
 function reclone-script {
   local filter="$1"
