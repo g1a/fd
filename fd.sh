@@ -301,6 +301,15 @@ function untracked {
   _untracked_walk "$HOME"
 }
 
+# Succeeds if the project in the directory $1 has been emptied by
+# rm-working-copy: it has no commits checked out, no local branches, and no
+# tracked or untracked files.
+function _fd_is_removed {
+  ! git -C "$1" rev-parse -q --verify HEAD >/dev/null \
+    && [ -z "$(git -C "$1" for-each-ref refs/heads)" ] \
+    && [ -z "$(git -C "$1" status --porcelain)" ]
+}
+
 # Run 'git pull' on the default branch of every clean repository in the fd path.
 # Repositories on other branches are switched to the default branch for the
 # pull, and then switched back.  Repositories with uncommitted changes are
@@ -332,11 +341,7 @@ function pull-all {
       skipped+=("$name")
       continue
     fi
-    # A working copy removed by rm-working-copy has no commits checked out, no
-    # local branches, and no tracked or untracked files.
-    if ! git -C "$dir" rev-parse -q --verify HEAD >/dev/null \
-      && [ -z "$(git -C "$dir" for-each-ref refs/heads)" ] \
-      && [ -z "$(git -C "$dir" status --porcelain)" ]; then
+    if _fd_is_removed "$dir"; then
       if [ "$restore" = 1 ]; then
         echo "$(tput bold)=== $name (restoring) ===$(tput sgr0)"
         (cd "$dir" && restore-working-copy) || skipped+=("$name")
@@ -440,7 +445,7 @@ function rm-all {
 # By default, projects marked private by fd-sensitivity are left out. With
 # --private they are included, and with --not-sensitive both private and
 # sensitive projects are left out. A project emptied by rm-working-copy has no
-# readable mark, and so is always included.
+# readable mark, and so is assumed to be private.
 function reclone-script {
   local include=sensitive
   case "$1" in
@@ -462,7 +467,12 @@ function reclone-script {
     if [ -n "$filter" ] && [[ "$repo" != *"/$filter/"* ]]; then
       continue
     fi
-    mark="$(_fd_sensitivity "$repo")"
+    # A project emptied by rm-working-copy has no readable mark; assume private.
+    if _fd_is_removed "$repo"; then
+      mark=private
+    else
+      mark="$(_fd_sensitivity "$repo")"
+    fi
     if [ "$include" != private ] && [ "$mark" = private ]; then
       continue
     fi

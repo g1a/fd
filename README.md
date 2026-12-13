@@ -49,7 +49,7 @@ Runs `git pull` on the default branch of every project in the `$FDPATH`. Project
 Prints a list of all projects where the HEAD commit of the current branch is amended from the HEAD commit on the remote branch. The primary use case is to audit for incongruous commit histories in local and remote repositories, as may arise when malware is force-pushed over existing pull requests.
 
 - `reclone-script [--private | --not-sensitive] [filter]`
-Outputs a script that clones all repositories that currently have local working copies in the `$FDPATH` of the current system. Useful for running on another computer, to ensure that you have all of the same projects available locally. Projects marked `private` with `fd-sensitivity` are left out by default; `--private` includes them, and `--not-sensitive` also leaves out projects marked `sensitive`. The mark of a project emptied by `rm-working-copy` cannot be read, so such projects are always included.
+Outputs a script that clones all repositories that currently have local working copies in the `$FDPATH` of the current system. Useful for running on another computer, to ensure that you have all of the same projects available locally. Projects marked `private` with `fd-sensitivity` are left out by default; `--private` includes them, and `--not-sensitive` also leaves out projects marked `sensitive`. The mark of a project emptied by `rm-working-copy` cannot be read, so such projects are assumed to be private.
 
 - `bd`
 Change current working directory to a named parent directory.
