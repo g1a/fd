@@ -16,17 +16,24 @@ Return to the previous directory (wherever you were prior to running `fd`).
 - `rd`
 Redo directory -- reverses a `pd`.
 
+- `bd`
+Change current working directory to a named parent directory.
+
+- `..`
+Go up to the parent directory. If the [cdd](https://github.com/scriptworld/cdd) project is installed and sourced before `fd`, then `..` becomes an alias for `cdd`.
+
 - `@`
 Run a command from another directory, and immediately restore the current working directory as soon as the command is finished. For example, `@ mysite drush status` will run `drush status` on the Drupal site located in the directory `mysite`. Equivalent to `fd dir; <command>; cd -`. **PRELIMINARY**; autocomplete works for the `dir` argument, but not for the command or command arguments.
+
+- `pfd`
+
+Prints the path to the named project.
 
 - `fd-add`
 Run from a git project (a location with a .git directory); adds that project to the search locations in the `$FD_PATH`.
 
 - `fd-cache-rebuild` (or `fdcr`)
 Directories added inside of directories in the `$FDPATH` are invisible to autocomplete until the fd cache is rebuilt (although `fd` will still find them if their full name is provided). Rebuild the cache to allow autocomplete to find them.
-
-- `..`
-Go up to the parent directory. If the [cdd](https://github.com/scriptworld/cdd) project is installed and sourced before `fd`, then `..` becomes an alias for `cdd`.
 
 - `title mylabel`
 Sets the title of the current directory and adds it to the `pd`/`rd` stack.
@@ -51,11 +58,8 @@ Prints a list of all projects where the HEAD commit of the current branch is ame
 - `reclone-script [--private | --not-sensitive] [filter]`
 Outputs a script that clones all repositories that currently have local working copies in the `$FDPATH` of the current system. Useful for running on another computer, to ensure that you have all of the same projects available locally. Projects marked `private` with `fd-sensitivity` are left out by default; `--private` includes them, and `--not-sensitive` also leaves out projects marked `sensitive`. The mark of a project emptied by `rm-working-copy` cannot be read, so such projects are assumed to be private.
 
-- `bd`
-Change current working directory to a named parent directory.
-
 - `rm-working-copy [--gc]`
-Removes all files, branches, tags and stashes from the working copy, keeping `.git` and its remotes. Fails without changing anything if there are uncommitted changes, untracked files that are not ignored, linked worktrees, or commits that do not exist on any remote. Ignored files are deleted. Git objects are kept so that restoring is a quick fetch; with `--gc` they are pruned as well.
+Removes all files, branches, tags and stashes from the working copy, keeping `.git` and its remotes. Fails without changing anything if there are uncommitted changes, untracked files that are not ignored, linked worktrees, or commits that do not exist on any remote. Ignored files are deleted. With `--no-gc`, git objects are kept so that restoring is a quick fetch; not recommended, as this does not really remove the project from the disk.
 
 - `restore-working-copy [branch]`
 Restores a working copy emptied by `rm-working-copy`, by fetching from the remote and checking out `branch` (default: the remote's default branch). Refuses to run unless the working copy has really been removed.

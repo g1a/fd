@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Usage: rm-working-copy [--gc]
+# Usage: rm-working-copy [--no-gc]
 #
 # Remove everything from the local working copy in the current directory:
 # all files, branches, tags and stashes. The .git directory is kept, along
@@ -24,11 +24,11 @@ die() {
   exit 1
 }
 
-gc=0
+gc=1
 case "${1:-}" in
-  --gc) gc=1 ;;
+  --no-gc) gc=0 ;;
   "") ;;
-  *) die "usage: rm-working-copy [--gc]" ;;
+  *) die "usage: rm-working-copy [--no-gc]" ;;
 esac
 
 [ "$(git rev-parse --is-inside-work-tree 2>/dev/null)" = true ] || die "not in a git working tree"
