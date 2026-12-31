@@ -2,7 +2,7 @@
 
 `fd`, for "find directory", is a variant on the "cd" command that will seach for directory names in a "directory path". This works very similar to the `$PATH` environment variable that is searched whenever a program is executed from the shell.
 
-## Usage
+## Usage - Navigation Commands
 
 - `fd dirname`
 Changes the current working directory to the specified directory found somewhere in the list of directory paths stored in the `$FDPATH` environment variable.
@@ -38,10 +38,7 @@ Directories added inside of directories in the `$FDPATH` are invisible to autoco
 - `title mylabel`
 Sets the title of the current directory and adds it to the `pd`/`rd` stack.
 
-- `fd-suggest`
-Prints out a recommended `$FDPATH` variable, with a pre-populated list of search locations. The suggested `$FDPATH` is built by finding local working copies of Git repositores cloned in your home directory. It is not a requirement that search locations only include projects backed by Git repositories; this is merely a common use case, and therefore serves as a good starting point. You may hand-edit the `$FDPATH` to suit your needs.
-
-See [Installation](#installation) for more details. Note that `fd-suggest` only outputs the suggestion to the terminal; you must manually alter the `$FDPATH` in your `fdrc` file to persist it.
+## Usage - Bulk Management Commands
 
 - `fd-all`
 Print the list of all projects found in the `$FD_PATH`
@@ -52,13 +49,10 @@ Prints a list of all projects in the `$FDPATH` that have uncommitted changes, or
 - `pull-all [--restore] [filter]`
 Runs `git pull` on the default branch of every project in the `$FDPATH`. Projects on other branches are switched to the default branch for the pull and then switched back. Projects with uncommitted changes are skipped, and listed at the end. Projects that have no remote are noted, and also listed at the end. Projects emptied by `rm-working-copy` are silently skipped, unless `--restore` is given, in which case they are restored with `restore-working-copy`.
 
-- `amended`
-Prints a list of all projects where the HEAD commit of the current branch is amended from the HEAD commit on the remote branch. The primary use case is to audit for incongruous commit histories in local and remote repositories, as may arise when malware is force-pushed over existing pull requests.
-
 - `reclone-script [--private | --not-sensitive] [filter]`
-Outputs a script that clones all repositories that currently have local working copies in the `$FDPATH` of the current system. Useful for running on another computer, to ensure that you have all of the same projects available locally. Projects marked `private` with `fd-sensitivity` are left out by default; `--private` includes them, and `--not-sensitive` also leaves out projects marked `sensitive`. The mark of a project emptied by `rm-working-copy` cannot be read, so such projects are assumed to be private.
+Outputs a script that clones all repositories that currently have local working copies in the `$FDPATH` of the current system. Useful for running on another computer, to ensure that you have all of the same projects available locally. Projects marked `private` with `fd-sensitivity` (see below) are left out by default; `--private` includes them, and `--not-sensitive` also leaves out projects marked `sensitive`. The mark of a project emptied by `rm-working-copy` cannot be read, so such projects are assumed to be private.
 
-- `rm-working-copy [--gc]`
+- `rm-working-copy [--no-gc]`
 Removes all files, branches, tags and stashes from the working copy, keeping `.git` and its remotes. Fails without changing anything if there are uncommitted changes, untracked files that are not ignored, linked worktrees, or commits that do not exist on any remote. Ignored files are deleted. With `--no-gc`, git objects are kept so that restoring is a quick fetch; not recommended, as this does not really remove the project from the disk.
 
 - `restore-working-copy [branch]`
@@ -69,6 +63,12 @@ Marks the project in the current directory with a sensitivity level (default: `s
 
 - `rm-all [private|sensitive]`
 Runs `rm-working-copy` on every project in the `$FDPATH` marked with `fd-sensitivity` at the given level (default: `private`). With `sensitive`, projects marked `private` are removed too. Projects with other marks, or none, are ignored. Matching projects that have uncommitted changes, or that `rm-working-copy` refuses to remove, are listed at the end. The mark is read from the checked-out working tree.
+
+- `amended`
+Prints a list of all projects where the HEAD commit of the current branch is amended from the HEAD commit on the remote branch. The primary use case is to audit for incongruous commit histories in local and remote repositories, as may arise when malware is force-pushed over existing pull requests.
+
+- `fd-suggest`
+Prints out a recommended `$FDPATH` variable, with a pre-populated list of search locations. The suggested `$FDPATH` is built by finding local working copies of Git repositores cloned in your home directory. It is not a requirement that search locations only include projects backed by Git repositories; this is merely a common use case, and therefore serves as a good starting point. You may hand-edit the `$FDPATH` to suit your needs. Note that `fd-suggest` only outputs the suggestion to the terminal; you must manually alter the `$FDPATH` in your `fdrc` file to persist it.
 
 ## Passive Behavior
 
